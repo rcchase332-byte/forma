@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FORMA — Preliminary Design</title>
+<style>
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+  :root{
+    --black:#0a0a0a;
+    --white:#fafafa;
+    --accent:#c8a96e;
+    --accent-light:#e8d5b0;
+    --muted:#6b6b6b;
+    --surface:#f2f0eb;
+    --dark-surface:#111110;
+    --border:rgba(0,0,0,0.08);
+  }
+  html{scroll-behavior:smooth;cursor:none;}
+  body{
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+    background:var(--white);
+    color:var(--black);
+    overflow-x:hidden;
+    cursor:none;
+  }
+
+  #cursor{
+    position:fixed;width:10px;height:10px;
+    background:var(--black);border-radius:50%;
+    pointer-events:none;z-index:9999;
+    transform:translate(-50%,-50%);
+    transition:transform 0.15s ease, width 0.3s ease, height 0.3s ease, background 0.3s ease;
+  }
+  #cursor-ring{
+    position:fixed;width:36px;height:36px;
+    border:1px solid rgba(0,0,0,0.3);border-radius:50%;
+    pointer-events:none;z-index:9998;
+    transform:translate(-50%,-50%);
+    transition:transform 0.08s ease, width 0.3s ease, height 0.3s ease, border-color 0.3s ease, opacity 0.3s ease;
+  }
+  body:has(a:hover) #cursor,
+  body:has(button:hover) #cursor{width:6px;height:6px;background:var(--accent);}
+  body:has(a:hover) #cursor-ring,
+  body:has(button:hover) #cursor-ring{width:52px;height:52px;border-color:var(--accent);}
+
+  nav{
+    position:fixed;top:0;left:0;right:0;z-index:100;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:1.5rem 3rem;
+    background:rgba(250,250,250,0.85);
+    backdrop-filter:blur(20px);
+    border-bottom:1px solid var(--border);
+    transition:all 0.4s ease;
+  }
+  nav.scrolled{padding:1rem 3rem;background:rgba(250,250,250,0.95);}
+  .nav-logo{
+    font-size:1.1rem;font-weight:600;letter-spacing:0.2em;
+    text-transform:uppercase;color:var(--black);text-decoration:none;
+  }
+  .nav-links{display:flex;gap:2.5rem;list-style:none;}
+  .nav-links a{
+    font-size:0.8rem;letter-spacing:0.12em;text-transform:uppercase;
+    color:var(--muted);text-decoration:none;
+    transition:color 0.2s ease;
+  }
+  .nav-links a:hover{color:var(--black);}
+  .nav-cta{
+    font-size:0.75rem;letter-spacing:0.1em;text-transform:uppercase;
+    padding:0.65rem 1.5rem;
+    background:var(--black);color:var(--white);
+    border:none;border-radius:2px;
+    text-decoration:none;
+    transition:background 0.25s ease, transform 0.2s ease;
+    display:inline-block;
+  }
+  .nav-cta:hover{background:#222;transform:translateY(-1px);}
+
+  section{width:100%;}
+
+  .hero{
+    min-height:100vh;
+    display:grid;grid-template-columns:1fr 1fr;
+    position:relative;overflow:hidden;
+  }
+  .hero-left{
+    display:flex;flex-direction:column;justify-content:center;
+    padding:8rem 4rem 6rem 6rem;
+    background:var(--white);
+    position:relative;z-index:2;
+  }
+  .hero-eyebrow{
+    font-size:0.7rem;letter-spacing:0.25em;text-transform:uppercase;
+    color:var(--accent);margin-bottom:1.5rem;
+    display:flex;align-items:center;gap:0.75rem;
+  }
+  .hero-eyebrow::before{content:'';width:30px;height:1px;background:var(--accent);}
+  .hero-h1{
+    font-size:clamp(2.8rem,4.5vw,5rem);
+    font-weight:300;line-height:1.05;
+    letter-spacing:-0.02em;color:var(--black);
+    margin-bottom:2rem;
+  }
+  .hero-h1 em{font-style:normal;font-weight:600;}
+  .hero-sub{
+    font-size:1rem;line-height:1.75;color:var(--muted);
+    max-width:420px;margin-bottom:3rem;
+  }
+  .hero-actions{display:flex;align-items:center;gap:2rem;}
+  .btn-primary{
+    padding:1rem 2.5rem;background:var(--black);color:var(--white);
+    font-size:0.8rem;letter-spacing:0.1em;text-transform:uppercase;
+    border:1px solid var(--black);border-radius:2px;text-decoration:none;
+    transition:all 0.25s ease;
+    display:inline-block;
+  }
+  .btn-primary:hover{background:transparent;color:var(--black);transform:translateY(-2px);}
+  .btn-ghost{
+    font-size:0.8rem;letter-spacing:0.08em;text-transform:uppercase;
+    color:var(--muted);text-decoration:none;
+    display:flex;align-items:center;gap:0.5rem;
+    transition:color 0.2s ease;
+  }
+  .btn-ghost:hover{color:var(--black);}
+  .btn-ghost::after{content:'→';transition:transform 0.2s ease;}
+  .btn-ghost:hover::after{transform:translateX(4px);}
+
+  .hero-right{
+    position:relative;overflow:hidden;
+    background:#1a1a18;
+  }
+  .hero-img{
+    width:100%;height:100%;object-fit:cover;
+    opacity:0.75;
+    filter:contrast(1.1) brightness(0.85) saturate(0.7);
+    transition:transform 8s ease;
+  }
+  .hero-right:hover .hero-img{transform:scale(1.03);}
+  .hero-overlay{
+    position:absolute;inset:0;
+    background:linear-gradient(135deg,rgba(10,10,10,0.4) 0%,transparent 60%);
+  }
+  .hero-badge{
+    position:absolute;bottom:2.5rem;right:2.5rem;
+    background:var(--accent);color:var(--black);
+    padding:1.25rem 1.5rem;border-radius:2px;
+    text-align:center;
+  }
+  .hero-badge .num{font-size:2.5rem;font-weight:700;line-height:1;display:block;}
+  .hero-badge .lbl{font-size:0.65rem;letter-spacing:0.15em;text-transform:uppercase;margin-top:0.25rem;}
+
+  .scroll-indicator{
+    position:absolute;bottom:2.5rem;left:6rem;
+    display:flex;align-items:center;gap:0.75rem;
+    font-size:0.7rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--muted);
+  }
+  .scroll-indicator::before{
+    content:'';display:block;width:1px;height:40px;
+    background:var(--muted);
+    animation:scrollPulse 2s ease infinite;
+  }
+  @keyframes scrollPulse{0%,100%{opacity:0.3;transform:scaleY(1);}50%{opacity:1;transform:scaleY(0.6);}}
+
+  .stats-bar{
+    background:var(--black);color:var(--white);
+    display:grid;grid-template-columns:repeat(4,1fr);
+    border-bottom:1px solid rgba(255,255,255,0.08);
+  }
+  .stat-item{
+    padding:2.5rem 2rem;
+    border-right:1px solid rgba(255,255,255,0.08);
+    transition:background 0.3s ease;
+  }
+  .stat-item:last-child{border-right:none;}
+  .stat-item:hover{background:rgba(255,255,255,0.04);}
+  .stat-num{font-size:2.5rem;font-weight:200;letter-spacing:-0.02em;color:var(--accent);}
+  .stat-label{font-size:0.72rem;letter-spacing:0.1em;text-transform:uppercase;color:rgba(255,255,255,0.45);margin-top:0.5rem;}
+
+  .section-pad{padding:8rem 6rem;}
+
+  .section-eyebrow{
+    font-size:0.7rem;letter-spacing:0.25em;text-transform:uppercase;
+    color:var(--accent);margin-bottom:1.25rem;
+    display:flex;align-items:center;gap:0.75rem;
+  }
+  .section-eyebrow::before{content:'';width:24px;height:1px;background:var(--accent);}
+
+  .value-section{background:var(--surface);}
+  .value-grid{
+    display:grid;grid-template-columns:1fr 1fr;
+    gap:1px;background:rgba(0,0,0,0.1);
+    margin-top:4rem;
+  }
+  .value-card{
+    background:var(--surface);
+    padding:3rem 2.5rem;
+    transition:background 0.3s ease;
+    position:relative;overflow:hidden;
+  }
+  .value-card::after{
+    content:'';position:absolute;bottom:0;left:0;
+    height:2px;width:0;background:var(--accent);
+    transition:width 0.4s ease;
+  }
+  .value-card:hover{background:var(--white);}
+  .value-card:hover::after{width:100%;}
+  .value-icon{
+    font-size:1.5rem;margin-bottom:1.5rem;
+    display:flex;align-items:center;justify-content:center;
+    width:48px;height:48px;
+    border:1px solid rgba(0,0,0,0.12);border-radius:2px;
+  }
+  .value-title{font-size:1.2rem;font-weight:500;margin-bottom:0.75rem;}
+  .value-body{font-size:0.9rem;line-height:1.7;color:var(--muted);}
+
+  .process-section{background:var(--white);}
+  .process-section .section-header{
+    display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:end;
+    margin-bottom:5rem;
+  }
+  .process-section h2{font-size:clamp(2rem,3vw,3.2rem);font-weight:300;line-height:1.1;letter-spacing:-0.02em;}
+  .process-section h2 strong{font-weight:600;}
+  .process-section .section-desc{font-size:0.95rem;line-height:1.75;color:var(--muted);}
+  .process-steps{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:0;
+    position:relative;
+  }
+  .process-steps::before{
+    content:'';position:absolute;top:2rem;left:2rem;right:2rem;
+    height:1px;background:rgba(0,0,0,0.1);z-index:0;
+  }
+  .step{padding:0 2rem 2rem 0;position:relative;}
+  .step-num{
+    width:4rem;height:4rem;
+    border:1px solid rgba(0,0,0,0.15);border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:0.75rem;font-weight:600;letter-spacing:0.05em;
+    margin-bottom:1.5rem;background:var(--white);position:relative;z-index:1;
+    transition:all 0.3s ease;
+  }
+  .step:hover .step-num{background:var(--accent);border-color:var(--accent);color:var(--white);}
+  .step-title{font-size:0.95rem;font-weight:500;margin-bottom:0.5rem;}
+  .step-body{font-size:0.82rem;line-height:1.65;color:var(--muted);}
+
+  .audience-section{
+    background:var(--black);
+    color:var(--white);
+    padding:8rem 6rem;
+    position:relative;overflow:hidden;
+  }
+  .audience-section::before{
+    content:'FORMA';
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    font-size:20vw;font-weight:700;letter-spacing:-0.05em;
+    color:rgba(255,255,255,0.02);pointer-events:none;white-space:nowrap;
+  }
+  .audience-section .section-eyebrow{color:var(--accent);}
+  .audience-grid{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:1.5px;
+    background:rgba(255,255,255,0.05);margin-top:4rem;
+  }
+  .audience-card{
+    background:var(--black);
+    padding:3rem 2.5rem;
+    border:1px solid rgba(255,255,255,0.06);
+    transition:all 0.35s ease;
+    position:relative;
+  }
+  .audience-card:hover{background:#161614;border-color:rgba(200,169,110,0.3);}
+  .audience-num{
+    font-size:0.65rem;letter-spacing:0.2em;text-transform:uppercase;
+    color:var(--accent);margin-bottom:1.5rem;
+  }
+  .audience-title{font-size:1.3rem;font-weight:300;margin-bottom:1rem;color:var(--white);}
+  .audience-title strong{font-weight:600;}
+  .audience-body{font-size:0.85rem;line-height:1.7;color:rgba(255,255,255,0.45);}
+  .audience-perks{margin-top:1.5rem;display:flex;flex-direction:column;gap:0.6rem;}
+  .perk{display:flex;align-items:flex-start;gap:0.6rem;font-size:0.8rem;color:rgba(255,255,255,0.6);}
+  .perk::before{content:'→';color:var(--accent);flex-shrink:0;margin-top:0.05em;}
+
+  .proof-section{background:var(--surface);padding:8rem 6rem;}
+  .proof-header{display:flex;align-items:end;justify-content:space-between;margin-bottom:4rem;}
+  .proof-header h2{font-size:clamp(2rem,3vw,3rem);font-weight:300;letter-spacing:-0.02em;}
+  .proof-header h2 strong{font-weight:600;}
+  .proof-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;}
+  .proof-card{
+    background:var(--white);padding:2.5rem;border-radius:0;
+    border:1px solid rgba(0,0,0,0.06);
+    transition:transform 0.3s ease, box-shadow 0.3s ease;
+    position:relative;
+  }
+  .proof-card:hover{transform:translateY(-4px);box-shadow:0 20px 60px rgba(0,0,0,0.08);}
+  .proof-quote{font-size:0.95rem;line-height:1.75;color:var(--black);margin-bottom:1.5rem;}
+  .proof-quote::before{content:'"';font-size:3rem;font-weight:700;color:var(--accent);line-height:0.5;display:block;margin-bottom:1rem;}
+  .proof-author{display:flex;align-items:center;gap:0.75rem;}
+  .proof-avatar{
+    width:40px;height:40px;border-radius:50%;
+    background:var(--accent-light);
+    display:flex;align-items:center;justify-content:center;
+    font-size:0.8rem;font-weight:600;color:var(--black);flex-shrink:0;
+  }
+  .proof-name{font-size:0.85rem;font-weight:500;}
+  .proof-role{font-size:0.75rem;color:var(--muted);}
+
+  .turnaround-section{
+    background:var(--white);padding:8rem 6rem;
+    display:grid;grid-template-columns:1fr 1fr;gap:6rem;align-items:center;
+  }
+  .turnaround-section h2{font-size:clamp(2rem,3vw,3.5rem);font-weight:300;line-height:1.05;letter-spacing:-0.02em;margin-bottom:1.5rem;}
+  .turnaround-section h2 strong{font-weight:700;}
+  .turnaround-section p{font-size:0.95rem;line-height:1.75;color:var(--muted);margin-bottom:2rem;}
+  .week-display{
+    text-align:center;
+    border:1px solid rgba(0,0,0,0.08);padding:4rem;
+    position:relative;
+  }
+  .week-display::before{
+    content:'';position:absolute;inset:8px;
+    border:1px solid var(--accent);opacity:0.3;
+  }
+  .week-num{
+    font-size:7rem;font-weight:200;line-height:1;
+    color:var(--black);letter-spacing:-0.04em;
+  }
+  .week-unit{
+    font-size:1rem;letter-spacing:0.3em;text-transform:uppercase;
+    color:var(--accent);margin-top:-0.5rem;
+  }
+  .week-sub{font-size:0.75rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-top:1rem;}
+  .comparison{margin-top:2rem;display:flex;flex-direction:column;gap:1rem;}
+  .comp-row{display:grid;grid-template-columns:auto 1fr auto;gap:0.75rem;align-items:center;font-size:0.82rem;}
+  .comp-label{color:var(--muted);white-space:nowrap;}
+  .comp-bar-wrap{background:rgba(0,0,0,0.06);height:4px;border-radius:0;overflow:hidden;}
+  .comp-bar{height:100%;background:var(--accent);transition:width 1.5s ease;}
+  .comp-val{color:var(--muted);font-weight:500;white-space:nowrap;font-size:0.75rem;}
+
+  .cta-section{
+    background:var(--accent);padding:7rem 6rem;
+    display:flex;align-items:center;justify-content:space-between;gap:4rem;
+  }
+  .cta-left h2{font-size:clamp(2rem,3.5vw,3.5rem);font-weight:300;letter-spacing:-0.02em;line-height:1.1;}
+  .cta-left h2 strong{font-weight:700;}
+  .cta-left p{font-size:0.95rem;line-height:1.7;margin-top:1rem;color:rgba(0,0,0,0.65);}
+  .btn-dark{
+    padding:1.2rem 3rem;background:var(--black);color:var(--white);
+    font-size:0.8rem;letter-spacing:0.12em;text-transform:uppercase;
+    border:1px solid var(--black);border-radius:2px;text-decoration:none;
+    display:inline-block;white-space:nowrap;flex-shrink:0;
+    transition:all 0.25s ease;
+  }
+  .btn-dark:hover{background:transparent;color:var(--black);transform:translateY(-2px);}
+
+  footer{
+    background:var(--black);color:rgba(255,255,255,0.35);
+    padding:3rem 6rem;
+    display:flex;align-items:center;justify-content:space-between;
+    font-size:0.75rem;letter-spacing:0.08em;text-transform:uppercase;
+  }
+  .footer-logo{color:rgba(255,255,255,0.7);font-weight:600;letter-spacing:0.2em;}
+  .footer-links{display:flex;gap:2rem;}
+  .footer-links a{color:rgba(255,255,255,0.35);text-decoration:none;transition:color 0.2s;}
+  .footer-links a:hover{color:rgba(255,255,255,0.8);}
+
+  .fade-up{
+    opacity:0;transform:translateY(28px);
+    transition:opacity 0.7s ease, transform 0.7s ease;
+  }
+  .fade-up.visible{opacity:1;transform:translateY(0);}
+  .fade-up-d1{transition-delay:0.1s;}
+  .fade-up-d2{transition-delay:0.2s;}
+  .fade-up-d3{transition-delay:0.3s;}
+  .fade-up-d4{transition-delay:0.4s;}
+
+  @media(max-width:900px){
+    .hero{grid-template-columns:1fr;}
+    .hero-right{height:50vw;}
+    .stats-bar{grid-template-columns:repeat(2,1fr);}
+    .section-pad,.audience-section,.proof-section,.turnaround-section,.cta-section{padding:5rem 2rem;}
+    .value-grid,.audience-grid,.proof-grid{grid-template-columns:1fr;}
+    .process-steps{grid-template-columns:1fr 1fr;}
+    .turnaround-section{grid-template-columns:1fr;}
+    .cta-section{flex-direction:column;}
+    nav{padding:1.25rem 1.5rem;}
+    .hero-left{padding:7rem 2rem 4rem;}
+    footer{flex-direction:column;gap:1.5rem;text-align:center;}
+  }
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<nav id="navbar">
+  <a href="#" class="nav-logo">Forma</a>
+  <ul class="nav-links">
+    <li><a href="#value">Services</a></li>
+    <li><a href="#process">Process</a></li>
+    <li><a href="#who">Who We Serve</a></li>
+    <li><a href="#results">Results</a></li>
+  </ul>
+  <a href="#contact" class="nav-cta">Start Your Project</a>
+</nav>
+
+<section class="hero">
+  <div class="hero-left">
+    <p class="hero-eyebrow">Preliminary Design for Real Estate</p>
+    <h1 class="hero-h1">Design that <em>closes</em><br>deals faster</h1>
+    <p class="hero-sub">Professional architectural renderings and site plans that elevate listings, accelerate investment decisions, and compress your timeline from weeks to days.</p>
+    <div class="hero-actions">
+      <a href="#contact" class="btn-primary">Get Started</a>
+      <a href="#process" class="btn-ghost">See Our Process</a>
+    </div>
+    <div class="scroll-indicator">Scroll</div>
+  </div>
+  <div class="hero-right">
+    <img class="hero-img" src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1200&q=80" alt="Modern residential property" />
+    <div class="hero-overlay"></div>
+    <div class="hero-badge">
+      <span class="num">1</span>
+      <span class="lbl">Week Turnaround</span>
+    </div>
+  </div>
+</section>
+
+<div class="stats-bar">
+  <div class="stat-item fade-up">
+    <div class="stat-num">1wk</div>
+    <div class="stat-label">Industry-fastest delivery</div>
+  </div>
+  <div class="stat-item fade-up fade-up-d1">
+    <div class="stat-num">3×</div>
+    <div class="stat-label">More listing interest</div>
+  </div>
+  <div class="stat-item fade-up fade-up-d2">
+    <div class="stat-num">94%</div>
+    <div class="stat-label">Faster investment decisions</div>
+  </div>
+  <div class="stat-item fade-up fade-up-d3">
+    <div class="stat-num">500+</div>
+    <div class="stat-label">Properties delivered</div>
+  </div>
+</div>
+
+<section class="value-section section-pad" id="value">
+  <p class="section-eyebrow fade-up">What We Deliver</p>
+  <h2 style="font-size:clamp(2rem,3vw,3rem);font-weight:300;letter-spacing:-0.02em;max-width:600px;" class="fade-up fade-up-d1">Preliminary design work<br><strong>built to move markets</strong></h2>
+  <div class="value-grid">
+    <div class="value-card fade-up">
+      <div class="value-icon">⬡</div>
+      <h3 class="value-title">Faster Closings</h3>
+      <p class="value-body">When buyers can visualize what a property becomes, hesitation disappears. Our renderings give agents the tools to convert interest into offers — and offers into signed contracts.</p>
+    </div>
+    <div class="value-card fade-up fade-up-d1">
+      <div class="value-icon">◈</div>
+      <h3 class="value-title">Investment-Ready Packages</h3>
+      <p class="value-body">Investment firms require clear site data before committing capital. We produce due-diligence-ready site plans and feasibility visuals that eliminate the uncertainty holding deals back.</p>
+    </div>
+    <div class="value-card fade-up fade-up-d2">
+      <div class="value-icon">◎</div>
+      <h3 class="value-title">Higher Perceived Value</h3>
+      <p class="value-body">Professional design signals premium positioning. Listings with our renderings consistently command stronger offers and attract a broader, more qualified buyer pool.</p>
+    </div>
+    <div class="value-card fade-up fade-up-d3">
+      <div class="value-icon">◇</div>
+      <h3 class="value-title">Maximum Listing Traffic</h3>
+      <p class="value-body">Visually compelling listings stop the scroll. Our design assets are optimized for digital platforms — driving clicks, saves, and inquiries from buyers who mean business.</p>
+    </div>
+  </div>
+</section>
+
+<section class="process-section section-pad" id="process">
+  <div class="section-header">
+    <div>
+      <p class="section-eyebrow fade-up">How It Works</p>
+      <h2 class="fade-up fade-up-d1">From brief to<br><strong>delivered in days</strong></h2>
+    </div>
+    <p class="section-desc fade-up">Our streamlined intake and production workflow is the reason we deliver in one week when the rest of the industry takes three to six.</p>
+  </div>
+  <div class="process-steps">
+    <div class="step fade-up">
+      <div class="step-num">01</div>
+      <h3 class="step-title">Brief & Intake</h3>
+      <p class="step-body">Submit your property data, vision, and requirements. Our team confirms scope within hours — not days.</p>
+    </div>
+    <div class="step fade-up fade-up-d1">
+      <div class="step-num">02</div>
+      <h3 class="step-title">Concept & Draft</h3>
+      <p class="step-body">Our designers produce preliminary plans and massing studies that ground every deliverable in real data.</p>
+    </div>
+    <div class="step fade-up fade-up-d2">
+      <div class="step-num">03</div>
+      <h3 class="step-title">Revision Round</h3>
+      <p class="step-body">One focused round of revisions. We move fast and so do you — feedback within 24 hours keeps the clock running.</p>
+    </div>
+    <div class="step fade-up fade-up-d3">
+      <div class="step-num">04</div>
+      <h3 class="step-title">Delivery</h3>
+      <p class="step-body">Print-ready and web-optimized files in your hands within 7 days. Every time. No exceptions.</p>
+    </div>
+  </div>
+</section>
+
+<section class="audience-section" id="who">
+  <p class="section-eyebrow fade-up">Who We Work With</p>
+  <h2 style="font-size:clamp(2rem,3.5vw,3.5rem);font-weight:300;letter-spacing:-0.02em;max-width:700px;color:var(--white);" class="fade-up fade-up-d1">Built for the people <br><strong>who move property</strong></h2>
+  <div class="audience-grid">
+    <div class="audience-card fade-up">
+      <p class="audience-num">01 / 03</p>
+      <h3 class="audience-title">Real Estate <strong>Agents</strong></h3>
+      <p class="audience-body">Close faster, earn more referrals, and out-market every listing on the block with designs that help buyers say yes.</p>
+      <div class="audience-perks">
+        <p class="perk">Listings that generate serious buyer urgency</p>
+        <p class="perk">Design assets for MLS, Zillow, and social</p>
+        <p class="perk">Confidently price new-construction potential</p>
+      </div>
+    </div>
+    <div class="audience-card fade-up fade-up-d1">
+      <p class="audience-num">02 / 03</p>
+      <h3 class="audience-title">Land <strong>Sellers</strong></h3>
+      <p class="audience-body">Raw land is hard to sell without vision. Our site plans transform vacant parcels into compelling development opportunities.</p>
+      <div class="audience-perks">
+        <p class="perk">Illustrate yield potential to serious buyers</p>
+        <p class="perk">Residential and commercial lot analysis</p>
+        <p class="perk">Dramatically reduce days on market</p>
+      </div>
+    </div>
+    <div class="audience-card fade-up fade-up-d2">
+      <p class="audience-num">03 / 03</p>
+      <h3 class="audience-title">Investment <strong>Groups</strong></h3>
+      <p class="audience-body">Evaluate and acquire with confidence. We produce the due-diligence visuals your team needs to move capital decisively.</p>
+      <div class="audience-perks">
+        <p class="perk">Feasibility studies ready for board review</p>
+        <p class="perk">Site plans built for underwriting packages</p>
+        <p class="perk">Accelerate go/no-go decisions across your portfolio</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="proof-section" id="results">
+  <div class="proof-header fade-up">
+    <h2>Results that <strong>speak</strong></h2>
+  </div>
+  <div class="proof-grid">
+    <div class="proof-card fade-up">
+      <p class="proof-quote">Forma delivered our site plan in 5 days. The listing received four offers within a week of going live — two above asking. Our previous record was one offer in three weeks.</p>
+      <div class="proof-author">
+        <div class="proof-avatar">JM</div>
+        <div>
+          <p class="proof-name">Jessica Morales</p>
+          <p class="proof-role">Senior Agent, Compass Real Estate</p>
+        </div>
+      </div>
+    </div>
+    <div class="proof-card fade-up fade-up-d1">
+      <p class="proof-quote">We used to wait 4–6 weeks for preliminary design before making acquisition decisions. Forma cut that to one week. We've moved on three more properties this quarter because of that speed.</p>
+      <div class="proof-author">
+        <div class="proof-avatar">DR</div>
+        <div>
+          <p class="proof-name">David Richfield</p>
+          <p class="proof-role">Principal, Vertex Capital Group</p>
+        </div>
+      </div>
+    </div>
+    <div class="proof-card fade-up fade-up-d2">
+      <p class="proof-quote">Our commercial land listings were sitting. Forma's renderings changed the conversation entirely — buyers stopped asking "what can I do with this?" and started asking "how do I make an offer?"</p>
+      <div class="proof-author">
+        <div class="proof-avatar">AT</div>
+        <div>
+          <p class="proof-name">Amanda Torres</p>
+          <p class="proof-role">Commercial Land Specialist</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="turnaround-section">
+  <div>
+    <p class="section-eyebrow fade-up">Our Commitment</p>
+    <h2 class="fade-up fade-up-d1">The fastest<br><strong>turnaround</strong><br>in the industry</h2>
+    <p class="fade-up fade-up-d2" style="font-size:0.95rem;line-height:1.75;color:var(--muted);">While competitors take 3–6 weeks, we deliver in 7 days — without compromising quality. Every deliverable is production-ready for print, MLS, and investment packages.</p>
+    <div class="comparison fade-up fade-up-d3">
+      <div class="comp-row">
+        <span class="comp-label">Forma</span>
+        <div class="comp-bar-wrap"><div class="comp-bar" style="width:14%;background:var(--accent);"></div></div>
+        <span class="comp-val">7 days</span>
+      </div>
+      <div class="comp-row">
+        <span class="comp-label">Industry avg.</span>
+        <div class="comp-bar-wrap"><div class="comp-bar" style="width:60%;background:rgba(0,0,0,0.15);"></div></div>
+        <span class="comp-val">3–4 weeks</span>
+      </div>
+      <div class="comp-row">
+        <span class="comp-label">Traditional firms</span>
+        <div class="comp-bar-wrap"><div class="comp-bar" style="width:90%;background:rgba(0,0,0,0.1);"></div></div>
+        <span class="comp-val">5–6 weeks</span>
+      </div>
+    </div>
+  </div>
+  <div class="week-display fade-up">
+    <div class="week-num">7</div>
+    <div class="week-unit">Days</div>
+    <div class="week-sub">Guaranteed delivery</div>
+  </div>
+</section>
+
+<section class="cta-section" id="contact">
+  <div class="cta-left fade-up">
+    <h2>Ready to close<br><strong>your next deal</strong>?</h2>
+    <p>Tell us about your property. We'll confirm scope within 24 hours and have your deliverables ready in one week.</p>
+  </div>
+  <a href="mailto:hello@formadesign.co" class="btn-dark fade-up">Start Your Project →</a>
+</section>
+
+<footer>
+  <span class="footer-logo">Forma</span>
+  <div class="footer-links">
+    <a href="#">Services</a>
+    <a href="#">Process</a>
+    <a href="#">Contact</a>
+    <a href="#">Privacy</a>
+  </div>
+  <span>© 2026 Forma Preliminary Design</span>
+</footer>
+
+<script>
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cursor.style.left=mx+'px';cursor.style.top=my+'px';});
+function animRing(){rx+=(mx-rx)*0.12;ry+=(my-ry)*0.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(animRing);}
+animRing();
+
+const navbar=document.getElementById('navbar');
+window.addEventListener('scroll',()=>{navbar.classList.toggle('scrolled',window.scrollY>60);});
+
+const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});},{threshold:0.1});
+document.querySelectorAll('.fade-up').forEach(el=>obs.observe(el));
+</script>
+</body>
+</html>
